@@ -2,6 +2,7 @@
 // Each function is one action. src/server.ts connects them to their URLs (like config/routes.rb).
 import type { Request, Response } from "express";
 import { prisma } from "../db";
+import { cancelInvoice } from "../oncade/client";
 import { createInvoiceInBackground } from "../services/createInvoice";
 
 // Oncade remembers an Idempotency-Key for 24 hours. Within that time, a retry with the same key
@@ -56,6 +57,49 @@ export async function retry(req: Request<{ id: string }>, res: Response) {
     // The same background create as a new order: same Idempotency-Key, same body (the date comes
     // from the order), one try plus one automatic retry. No `await`, like perform_later.
     void createInvoiceInBackground(id);
+  }
+
+  res.redirect("/orders");
+}
+
+// POST /orders/:id/cancel: cancel (void) the order's invoice at Oncade (design doc §6.3).
+// Like a custom member action in Rails (`post :cancel, on: :member`).
+// Unlike create, this waits for Oncade's response (normally about a second) before going back to
+// the list. Every outcome goes back to the list with no message (owner's decision in issue #27);
+// what happened is in the logs.
+export async function cancel(req: Request<{ id: string }>, res: Response) {
+  const id = req.params.id;
+  const order = await prisma.order.findUnique({ where: { id } });
+
+  // Only `sent` orders with an Oncade invoice can be cancelled. Anything else: change nothing.
+  if (!order || order.status !== "sent" || !order.oncadeInvoiceId) {
+    console.log(`[cancel] ${id}: not a sent order with an Oncade invoice, nothing done`);
+    res.redirect("/orders");
+    return;
+  }
+
+  const result = await cancelInvoice(order.id, order.oncadeInvoiceId);
+
+  if (result.kind === "success") {
+    // Only while the order is still `sent` (never backwards). If Oncade's Cancelled (or Paid) webhook
+    // got here first, this changes nothing (count 0), which is fine: the webhook already set it.
+    const updated = await prisma.order.updateMany({
+      where: { id: order.id, status: "sent" },
+      data: { status: "cancelled" },
+    });
+    console.log(
+      updated.count === 1
+        ? `[cancel] ${order.id}: cancelled`
+        : `[cancel] ${order.id}: cancelled at Oncade, but the order had already changed, left as it is`,
+    );
+  } else if (result.kind === "refused") {
+    // Oncade clearly said no, e.g. the invoice is already paid. Change nothing: Oncade has the real
+    // status, and its webhook (e.g. Paid) brings it.
+    console.log(`[cancel] ${order.id}: refused by Oncade (HTTP ${result.status}: ${result.message}), nothing changed`);
+  } else {
+    // Unclear: the cancel may or may not have gone through. Change nothing. If it did go through,
+    // Oncade's Cancelled webhook will update the order, and the list shows it by itself.
+    console.log(`[cancel] ${order.id}: no clear response from Oncade (${result.reason}), nothing changed`);
   }
 
   res.redirect("/orders");

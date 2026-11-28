@@ -163,3 +163,16 @@ export async function createInvoice(invoice: InvoiceRequest): Promise<OncadeResu
 
   return { kind: "success", data: { oncadeInvoiceId, payLink } };
 }
+
+// POST /v1/platform/invoices/{id}/cancel (scope invoice:cancel).
+// Cancels (voids) a sent invoice at Oncade, so the client can no longer pay it. No body.
+export async function cancelInvoice(orderId: string, oncadeInvoiceId: string): Promise<OncadeResult<null>> {
+  const result = await request(`/v1/platform/invoices/${encodeURIComponent(oncadeInvoiceId)}/cancel`, {
+    method: "POST",
+    // One key per order: cancel-<order id>. If the same cancel is ever sent twice (e.g. a double
+    // submit), Oncade returns the first result instead of acting again.
+    idempotencyKey: `cancel-${orderId}`,
+  });
+  // We don't need anything from a successful response, only that it succeeded.
+  return result.kind === "success" ? { kind: "success", data: null } : result;
+}
