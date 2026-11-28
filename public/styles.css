@@ -36,6 +36,10 @@ th { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
 .status-paid { background: #dafbe1; color: #116329; }
 .status-cancelled { background: #eaeef2; color: var(--muted); }
 .status-failed { background: #ffebe9; color: var(--error); }
+/* "Failed – no answer from Oncade": red like failed. It comes after .status-creating, so it wins. */
+.status-no-answer { background: #ffebe9; color: var(--error); }
+/* Small grey text, e.g. "Too late to retry safely". */
+.hint { color: var(--muted); font-size: 0.85rem; }
 
 /* Buttons. A link with class="button" ("New order") looks the same as a real button. */
 .button,
@@ -52,6 +56,8 @@ button {
 }
 /* A disabled button (after Create & Send is clicked) is greyed out and can't be clicked. */
 button:disabled { background: var(--muted); cursor: not-allowed; }
+/* A smaller button for actions inside the table, e.g. Retry. */
+.button-small { padding: 0.2rem 0.7rem; font-size: 0.85rem; }
 /* A quieter button for secondary actions ("Back to orders"): white with a blue outline. */
 .button-secondary { background: white; color: var(--accent); border: 1px solid var(--accent); }
 .button-secondary:hover { background: #f0f6ff; }

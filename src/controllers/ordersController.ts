@@ -4,14 +4,59 @@ import type { Request, Response } from "express";
 import { prisma } from "../db";
 import { createInvoiceInBackground } from "../services/createInvoice";
 
+// Oncade remembers an Idempotency-Key for 24 hours. Within that time, a retry with the same key
+// (create-<order id>) is safe: if the first try did make the invoice, Oncade returns that one.
+// After 24 hours, Oncade has forgotten the key, so a retry could create a SECOND invoice.
+const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+// True for an order shown as "Failed – no answer from Oncade" (still `creating`, with the note
+// saved after both automatic tries were unclear), and only within the 24-hour window.
+// Used by the retry action below AND by the list page (to decide whether to show the button),
+// like a Rails helper method.
+export function canRetry(order: { status: string; errorMessage: string | null; createdAt: Date }): boolean {
+  const waitingWithNote = order.status === "creating" && order.errorMessage !== null;
+  const withinWindow = Date.now() - order.createdAt.getTime() < RETRY_WINDOW_MS;
+  return waitingWithNote && withinWindow;
+}
+
 // GET /orders: the order list. Like `def index` in Rails.
 export async function index(_req: Request, res: Response) {
   // Like Order.order(created_at: :desc) in Rails: every order, newest first.
   const orders = await prisma.order.findMany({ orderBy: { createdAt: "desc" } });
 
-  // Render views/orders/index.ejs and give it `orders`.
-  // In Rails the view sees @orders automatically. In Express we pass the variables by hand.
-  res.render("orders/index", { orders });
+  // Render views/orders/index.ejs and give it `orders`, plus `canRetry` for the Retry button.
+  // In Rails the view sees @orders and helpers automatically. In Express we pass them by hand.
+  res.render("orders/index", { orders, canRetry });
+}
+
+// POST /orders/:id/retry: ask Oncade again for an order with no answer. Like a custom member
+// action in Rails (`post :retry, on: :member`).
+// `Request<{ id: string }>` tells TypeScript this route has an `:id` in its URL.
+export async function retry(req: Request<{ id: string }>, res: Response) {
+  const id = req.params.id;
+  const order = await prisma.order.findUnique({ where: { id } });
+
+  // Only orders that can be retried (see canRetry). Anything else: change nothing, back to the list.
+  if (!order || !canRetry(order)) {
+    res.redirect("/orders");
+    return;
+  }
+
+  // Clear the note, so the order shows "Waiting for Oncade" again while the tries run.
+  // The `where` repeats the check inside the update itself, so if two retries arrive at the same
+  // time (e.g. two browser tabs), only one of them changes the row (count 1) and starts the work.
+  const updated = await prisma.order.updateMany({
+    where: { id, status: "creating", errorMessage: { not: null } },
+    data: { errorMessage: null },
+  });
+
+  if (updated.count === 1) {
+    // The same background create as a new order: same Idempotency-Key, same body (the date comes
+    // from the order), one try plus one automatic retry. No `await`, like perform_later.
+    void createInvoiceInBackground(id);
+  }
+
+  res.redirect("/orders");
 }
 
 // What the form sends. Every field is text, because HTML forms only send text.

@@ -31,6 +31,9 @@ app.get("/orders", orders.index);
 app.get("/orders/new", orders.newOrder);
 app.post("/orders", orders.create);
 
+// Like `post :retry, on: :member` inside `resources :orders`. `:id` is read with req.params.id.
+app.post("/orders/:id/retry", orders.retry);
+
 // The error handler: catches any unexpected error from the routes above. Like `rescue_from` in a
 // Rails controller, or Rails showing public/500.html.
 // - Express knows it's an error handler because it takes 4 arguments (err comes first).
