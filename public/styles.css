@@ -1,0 +1,71 @@
+/* The app's only stylesheet. Plain CSS, no library.
+   Like a file in Rails' app/assets/stylesheets. Loaded by views/partials/header.ejs. */
+
+/* Colors used below, defined once so they're easy to change. */
+:root {
+  --text: #1f2328;
+  --muted: #656d76;
+  --border: #d0d7de;
+  --accent: #0969da;
+  --error: #b3261e;
+}
+
+/* The page: readable font, centered, with space around it. */
+body {
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  line-height: 1.5;
+  max-width: 960px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+/* The order list table. The wrapper scrolls sideways on narrow screens instead of overflowing. */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+th { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
+.amount { text-align: right; white-space: nowrap; }
+.date { white-space: nowrap; } /* keep 2026-11-28 on one line */
+.empty { color: var(--muted); }
+
+/* Status labels: a small colored pill per status. The class comes from index.ejs, e.g. status-sent. */
+.status { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.85rem; }
+.status-creating { background: #fff8c5; color: #7d4e00; }
+.status-sent { background: #ddf4ff; color: #0550ae; }
+.status-paid { background: #dafbe1; color: #116329; }
+.status-cancelled { background: #eaeef2; color: var(--muted); }
+.status-failed { background: #ffebe9; color: var(--error); }
+
+/* Buttons. A link with class="button" ("New order") looks the same as a real button. */
+.button,
+button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent; /* same size as the outlined button below, so they line up */
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* A disabled button (after Create & Send is clicked) is greyed out and can't be clicked. */
+button:disabled { background: var(--muted); cursor: not-allowed; }
+/* A quieter button for secondary actions ("Back to orders"): white with a blue outline. */
+.button-secondary { background: white; color: var(--accent); border: 1px solid var(--accent); }
+.button-secondary:hover { background: #f0f6ff; }
+
+/* The form: labels above full-width inputs, errors in red under the field. */
+.field { margin-bottom: 1rem; max-width: 480px; }
+label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+input {
+  width: 100%;
+  box-sizing: border-box; /* the width includes the padding, so inputs don't stick out */
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+.error { display: block; color: var(--error); font-size: 0.9rem; margin-top: 0.25rem; }
+.actions { display: flex; gap: 1rem; align-items: center; }

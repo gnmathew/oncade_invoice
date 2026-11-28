@@ -9,33 +9,35 @@
     onsubmit turns the button off once the form is sent, so a double click can't create two orders.
     If the form has errors, the page reloads and the button is on again. %>
 <form method="post" action="/orders" onsubmit="this.querySelector('button').disabled = true">
-  <p>
-    <label for="clientName">Client name</label><br>
+  <div class="field">
+    <label for="clientName">Client name</label>
     <input id="clientName" name="clientName" value="<%= values.clientName %>">
-    <% if (errors.clientName) { %><br><span class="error"><%= errors.clientName %></span><% } %>
-  </p>
+    <% if (errors.clientName) { %><span class="error"><%= errors.clientName %></span><% } %>
+  </div>
 
-  <p>
-    <label for="clientEmail">Client email</label><br>
+  <div class="field">
+    <label for="clientEmail">Client email</label>
     <input id="clientEmail" name="clientEmail" value="<%= values.clientEmail %>">
-    <% if (errors.clientEmail) { %><br><span class="error"><%= errors.clientEmail %></span><% } %>
-  </p>
+    <% if (errors.clientEmail) { %><span class="error"><%= errors.clientEmail %></span><% } %>
+  </div>
 
-  <p>
-    <label for="description">Job description</label><br>
+  <div class="field">
+    <label for="description">Job description</label>
     <input id="description" name="description" value="<%= values.description %>">
-    <% if (errors.description) { %><br><span class="error"><%= errors.description %></span><% } %>
-  </p>
+    <% if (errors.description) { %><span class="error"><%= errors.description %></span><% } %>
+  </div>
 
-  <p>
-    <label for="amount">Amount (USD)</label><br>
+  <div class="field">
+    <label for="amount">Amount (USD)</label>
     <%# inputmode="decimal" shows a number keyboard on phones, but still sends text. %>
     <input id="amount" name="amount" inputmode="decimal" value="<%= values.amount %>">
-    <% if (errors.amount) { %><br><span class="error"><%= errors.amount %></span><% } %>
-  </p>
+    <% if (errors.amount) { %><span class="error"><%= errors.amount %></span><% } %>
+  </div>
 
-  <button type="submit">Create &amp; Send</button>
-  <a href="/orders">Back to orders</a>
+  <div class="actions">
+    <button type="submit">Create &amp; Send</button>
+    <a class="button button-secondary" href="/orders">Back to orders</a>
+  </div>
 </form>
 
 <%- include("../partials/footer") %>

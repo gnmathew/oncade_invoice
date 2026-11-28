@@ -7,18 +7,20 @@
 <h1>Orders</h1>
 
 <%# Like link_to "New order", new_order_path. %>
-<p><a href="/orders/new">New order</a></p>
+<p><a class="button" href="/orders/new">New order</a></p>
 
 <% if (orders.length === 0) { %>
-  <p>No orders yet.</p>
+  <p class="empty">No orders yet.</p>
 <% } else { %>
+  <%# The wrapper lets the table scroll sideways on a narrow screen. %>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
-        <th>Date</th>
+        <th class="date">Date</th>
         <th>Client</th>
         <th>Description</th>
-        <th>Amount</th>
+        <th class="amount">Amount</th>
         <th>Status</th>
         <th>Pay link</th>
       </tr>
@@ -28,12 +30,13 @@
       <% orders.forEach((order) => { %>
         <tr>
           <%# toISOString() gives "2026-11-28T00:54:02.000Z". The first 10 characters are the date. %>
-          <td><%= order.createdAt.toISOString().slice(0, 10) %></td>
+          <td class="date"><%= order.createdAt.toISOString().slice(0, 10) %></td>
           <td><%= order.clientName %></td>
           <td><%= order.description %></td>
           <%# amount is a Decimal. toFixed(2) always shows cents, e.g. 1500 → "1500.00". %>
-          <td>$<%= order.amount.toFixed(2) %></td>
-          <td><%= order.status %></td>
+          <td class="amount">$<%= order.amount.toFixed(2) %></td>
+          <%# The class picks the label's color in public/styles.css, e.g. status-sent. %>
+          <td><span class="status status-<%= order.status %>"><%= order.status %></span></td>
           <td>
             <% if (order.payLink) { %>
               <%# Opens Oncade's payment page in a new tab. rel="noopener" stops that tab from controlling ours. %>
@@ -46,6 +49,7 @@
       <% }) %>
     </tbody>
   </table>
+  </div>
 <% } %>
 
 <%- include("../partials/footer") %>

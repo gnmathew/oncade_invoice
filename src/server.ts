@@ -15,6 +15,10 @@ app.set("views", path.join(import.meta.dirname, "..", "views"));
 // (that's where `params` comes from). `extended: false` keeps it simple: plain text fields only.
 app.use(express.urlencoded({ extended: false }));
 
+// Serve the files in the "public" folder as they are, e.g. public/styles.css at /styles.css.
+// Rails serves public/ for you; Express has to be told.
+app.use(express.static(path.join(import.meta.dirname, "..", "public")));
+
 // Routes
 
 // The home page is the order list. Like `root to: redirect("/orders")` in Rails.
