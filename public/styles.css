@@ -58,6 +58,8 @@ button {
 button:disabled { background: var(--muted); cursor: not-allowed; }
 /* A smaller button for actions inside the table, e.g. Retry. */
 .button-small { padding: 0.2rem 0.7rem; font-size: 0.85rem; }
+/* A red button for actions that can't be undone, e.g. Cancel. */
+.button-danger { background: var(--error); }
 /* A quieter button for secondary actions ("Back to orders"): white with a blue outline. */
 .button-secondary { background: white; color: var(--accent); border: 1px solid var(--accent); }
 .button-secondary:hover { background: #f0f6ff; }

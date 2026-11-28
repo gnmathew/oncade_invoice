@@ -73,6 +73,15 @@
             <% } else if (noAnswer) { %>
               <%# Over 24 hours: Oncade has forgotten the key, so a retry could make a second invoice. %>
               <span class="hint">Too late to retry safely: check Oncade's dashboard</span>
+            <% } else if (order.status === "sent" && order.oncadeInvoiceId) { %>
+              <%# Like button_to "Cancel", cancel_order_path(order), data: { turbo_confirm: "Are you sure?" }.
+                  confirm() shows the browser's "Are you sure?" box: if you click Cancel in that box,
+                  `return false` stops the form. If you click OK, the button is disabled (no double
+                  clicks) and the form is sent. %>
+              <form method="post" action="/orders/<%= order.id %>/cancel"
+                    onsubmit="if (!confirm('Cancel this invoice? The client will no longer be able to pay it.')) return false; this.querySelector('button').disabled = true;">
+                <button type="submit" class="button-small button-danger">Cancel</button>
+              </form>
             <% } %>
           </td>
         </tr>

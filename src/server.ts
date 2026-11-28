@@ -35,6 +35,9 @@ app.post("/orders", orders.create);
 // Like `post :retry, on: :member` inside `resources :orders`. `:id` is read with req.params.id.
 app.post("/orders/:id/retry", orders.retry);
 
+// Like `post :cancel, on: :member` inside `resources :orders`.
+app.post("/orders/:id/cancel", orders.cancel);
+
 // Oncade's webhooks. express.raw() runs for this route only (like a before_action on one action):
 // it keeps the body as the exact bytes received, which the signature check needs. Parsing it as
 // JSON first and turning it back into text could change it and break the signature.
