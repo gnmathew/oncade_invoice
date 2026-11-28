@@ -19,8 +19,6 @@ A web development business uses this app to bill its clients once a job is done:
 
 The order list **updates itself**, so status changes appear without reloading the page.
 
-The focus is a **safe** integration. The app is designed so it never loses a real payment, never creates a duplicate invoice, and never moves an order backwards, even when Oncade's response is lost, times out, or arrives after its webhook.
-
 ## Architecture
 
 ```mermaid
@@ -89,27 +87,6 @@ stateDiagram-v2
 - **Unclear responses are never `failed`.** If Oncade's response is unclear (a timeout, a network error or a 5xx), the invoice may exist, so the order stays `creating`. The app waits 2 seconds and retries **once** with the same `Idempotency-Key` and body, so a retry can never create a second invoice. If it's still unclear, the order shows **"Failed – no answer from Oncade"** with a **Retry** button, available for 24 hours (as long as Oncade remembers the key). Oncade's webhook can still confirm the invoice later.
 - **Webhooks are checked before they're trusted.** Each one is verified with an HMAC-SHA256 signature of the raw body. The change is saved **before** replying, so a failed save replies 500 and Oncade retries.
 
-### Project structure
-
-```
-src/
-  server.ts                     routes and middleware (like config/routes.rb)
-  config.ts                     reads and checks settings from .env
-  db.ts                         the shared Prisma client
-  controllers/
-    ordersController.ts         order list, new, create, retry, cancel
-    webhooksController.ts       receives Oncade's webhooks
-  services/
-    createInvoice.ts            background create & send, with one retry
-    applyWebhook.ts             applies a webhook to its order
-  oncade/
-    client.ts                   the Oncade API calls, headers and timeout
-    signature.ts                webhook signature check
-views/                          EJS pages (like app/views)
-public/                         styles.css and orders.js (the polling script)
-prisma/                         schema.prisma and migrations
-```
-
 ## Build and run
 
 Everything runs inside **Docker**. The only thing to install is [Docker Desktop](https://www.docker.com/products/docker-desktop/).
@@ -141,18 +118,6 @@ docker compose logs tunnel        # 4. find the https://….trycloudflare.com ad
 2. In Oncade's dashboard, **mark the invoice paid**. Within a few seconds the order shows `paid`, without a reload.
 3. Create another order and click **Cancel** → **OK**. It shows `cancelled`, and so does Oncade's dashboard.
 
-### Every day
-
-| Command | What it does |
-|---|---|
-| `docker compose up -d` | Start the app |
-| `docker compose logs -f app` | Watch the app's logs (every Oncade call and webhook is logged) |
-| `docker compose exec app npm run typecheck` | Type check |
-| `docker compose exec app npx prisma migrate dev --name ‹name›` | Make and apply a migration after editing `prisma/schema.prisma` |
-| `docker compose exec app npm install ‹library›` | Add a library (inside Docker) |
-| `docker compose down` | Stop everything (the database is kept) |
-| `docker compose down -v` | Stop and **delete the database** |
-
 ## Scope
 
 ### Oncade APIs used
@@ -163,17 +128,6 @@ Base URL `https://www.oncade.gg/api`. Every call sends `Authorization: Bearer <k
 |---|---|---|---|
 | **Create invoice** (with `status: "sent"`) | `POST /v1/platform/invoices` | `invoice:create` | Creates the invoice **and** emails it in one call. Sends `Idempotency-Key: create-<order id>` and `externalMetadata: { orderId }` |
 | **Cancel invoice** | `POST /v1/platform/invoices/{id}/cancel` | `invoice:cancel` | Voids a sent invoice. Sends `Idempotency-Key: cancel-<order id>` |
-
-### Webhooks received
-
-`POST /webhooks/oncade`, verified with the `x-oncade-signature` header.
-
-| Event | Effect on the order |
-|---|---|
-| `Platform.Invoice.Created`, `Platform.Invoice.Sent` | `creating` → `sent` (a fallback if the create response was lost or arrived later) |
-| `Platform.Invoice.Paid` | → `paid`, with `settlementMethod` (`manual` in the test environment) |
-| `Platform.Invoice.Cancelled` | → `cancelled` |
-| anything else | logged only |
 
 ### Left out on purpose
 
