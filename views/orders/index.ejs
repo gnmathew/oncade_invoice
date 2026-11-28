@@ -6,6 +6,11 @@
 
 <h1>Orders</h1>
 
+<%# The message after an action, e.g. "Order created". Like showing flash[:notice] in a Rails layout. %>
+<% if (notice) { %>
+  <p class="notice"><%= notice %></p>
+<% } %>
+
 <%# Like link_to "New order", new_order_path. The page itself comes in Task 1.3. %>
 <p><a href="/orders/new">New order</a></p>
 

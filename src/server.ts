@@ -11,6 +11,10 @@ const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(import.meta.dirname, "..", "views"));
 
+// Read submitted HTML forms into req.body, e.g. { clientName: "Ana", ... }. Rails does this for you
+// (that's where `params` comes from). `extended: false` keeps it simple: plain text fields only.
+app.use(express.urlencoded({ extended: false }));
+
 // Routes
 
 // The home page is the order list. Like `root to: redirect("/orders")` in Rails.
@@ -18,8 +22,10 @@ app.get("/", (_req, res) => {
   res.redirect("/orders");
 });
 
-// Like `resources :orders, only: [:index]` in Rails.
+// Like `resources :orders, only: [:index, :new, :create]` in Rails.
 app.get("/orders", orders.index);
+app.get("/orders/new", orders.newOrder);
+app.post("/orders", orders.create);
 
 // Start listening for requests.
 app.listen(config.port, () => {
