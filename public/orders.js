@@ -1,6 +1,6 @@
 // Keeps the order list up to date without reloading the page (design doc decision 11).
 // Every 3 seconds it asks OUR server for /orders (never Oncade) and swaps in only the orders area.
-// Oncade's answers and webhooks update our database; this script just shows what the server has.
+// Oncade's responses and webhooks update our database; this script just shows what the server has.
 // It only keeps going while some order can still change ("creating" or "sent").
 // Plain browser JavaScript, loaded by views/orders/index.ejs. Like a small file in app/javascript.
 
