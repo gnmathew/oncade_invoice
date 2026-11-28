@@ -3,25 +3,14 @@
 import type { Request, Response } from "express";
 import { prisma } from "../db";
 
-// Messages that can appear at the top of the order list after a redirect.
-// The URL only carries a short code (?notice=created), and the text comes from here, so nobody
-// can put their own text on our page by editing the URL. Rails would use `flash[:notice]`.
-const NOTICES: Record<string, string> = {
-  created: "Order created",
-};
-
 // GET /orders: the order list. Like `def index` in Rails.
-export async function index(req: Request, res: Response) {
+export async function index(_req: Request, res: Response) {
   // Like Order.order(created_at: :desc) in Rails: every order, newest first.
   const orders = await prisma.order.findMany({ orderBy: { createdAt: "desc" } });
 
-  // The message to show, or null if the URL has no known code.
-  const code = req.query.notice;
-  const notice = typeof code === "string" ? (NOTICES[code] ?? null) : null;
-
-  // Render views/orders/index.ejs and give it `orders` and `notice`.
+  // Render views/orders/index.ejs and give it `orders`.
   // In Rails the view sees @orders automatically. In Express we pass the variables by hand.
-  res.render("orders/index", { orders, notice });
+  res.render("orders/index", { orders });
 }
 
 // What the form sends. Every field is text, because HTML forms only send text.
@@ -81,8 +70,8 @@ export async function create(req: Request, res: Response) {
     },
   });
 
-  // Back to the list, with the "Order created" message. Like `redirect_to orders_path, notice: ...`.
-  res.redirect("/orders?notice=created");
+  // Back to the list, where the new order shows as `creating`. Like `redirect_to orders_path`.
+  res.redirect("/orders");
 }
 
 // Checks the form, like Rails validations. Returns an empty object when everything is fine.
