@@ -1,0 +1,31 @@
+# Starts the whole project:  docker compose up -d --build
+name: oncade-invoice
+
+services:
+  # Container 1: our app (Express + EJS + Prisma + SQLite)
+  app:
+    build: .                        # build it with our Dockerfile
+    env_file: .env                  # secrets: API key, business ID, webhook secret
+    environment:
+      PORT: 3000
+      DATABASE_URL: file:/data/app.db             # the SQLite file, on the volume below
+      ONCADE_BASE_URL: https://www.oncade.gg/api  # changed only to test the retry (Task 2.4)
+    ports:
+      - "3000:3000"                 # open the app at http://localhost:3000
+    volumes:
+      - .:/app                      # share the project folder: edits on the Mac appear instantly
+      - /app/node_modules           # but keep the libraries inside the container, not on the Mac
+      - app-data:/data              # keep the database file across restarts
+    restart: unless-stopped
+
+  # Container 2: the tunnel that gives the app a public address for webhooks
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.2      # ready-made image, fixed version
+    command: tunnel --no-autoupdate --url http://app:3000
+    depends_on:
+      - app
+    restart: unless-stopped
+
+# Storage managed by Docker (not a folder on your Mac)
+volumes:
+  app-data:

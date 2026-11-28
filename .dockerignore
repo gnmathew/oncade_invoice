@@ -1,0 +1,6 @@
+# Files that are never copied into the image.
+# .env stays out so secrets are never baked into the image (compose passes them in at start).
+.env
+.git
+node_modules
+.DS_Store
