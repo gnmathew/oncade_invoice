@@ -38,8 +38,15 @@
           <td><%= order.description %></td>
           <%# amount is a Decimal. toFixed(2) always shows cents, e.g. 1500 → "1500.00". %>
           <td class="amount">$<%= order.amount.toFixed(2) %></td>
-          <%# The class picks the label's color in public/styles.css, e.g. status-sent. %>
-          <td><span class="status status-<%= order.status %>"><%= order.status %></span></td>
+          <%# The class picks the label's color in public/styles.css, e.g. status-sent.
+              A creating order with a note means Oncade gave no clear answer even after the retry
+              (src/services/createInvoice.ts), so it says "Waiting for Oncade" instead. It keeps the
+              status-creating class, so public/orders.js keeps polling for the webhook's update. %>
+          <td>
+            <span class="status status-<%= order.status %>">
+              <%= order.status === "creating" && order.errorMessage ? "Waiting for Oncade" : order.status %>
+            </span>
+          </td>
           <td>
             <% if (order.payLink) { %>
               <%# Opens Oncade's payment page in a new tab. rel="noopener" stops that tab from controlling ours. %>
