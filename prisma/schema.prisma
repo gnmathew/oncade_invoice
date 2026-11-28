@@ -9,4 +9,50 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// The `orders` table is added in Task 1.1.
+// One row = one web development job we invoice a client for. Like an ActiveRecord model `Order`.
+//
+// Naming: in TypeScript we use camelCase (`clientName`), as JavaScript code usually does.
+// `@map("client_name")` stores it as snake_case in the database, like Rails columns.
+// `@@map("orders")` at the bottom names the table `orders` (Prisma would otherwise call it `Order`).
+model Order {
+  // The order's ID. A random UUID, not 1, 2, 3, made by Prisma when the row is created.
+  // It's sent to Oncade later (externalMetadata and the Idempotency-Key), so it must never repeat,
+  // even if the database is reset.
+  id String @id @default(uuid())
+
+  // Who we bill.
+  clientName String @map("client_name")
+
+  // Where Oncade emails the invoice.
+  clientEmail String @map("client_email")
+
+  // The job, e.g. "Landing page build".
+  description String
+
+  // Price in dollars. Decimal, not Float, so money stays exact (no 0.1 + 0.2 = 0.30000000000000004).
+  amount Decimal
+
+  // creating → sent → paid / cancelled, or failed if Oncade refused.
+  // Plain text, because SQLite doesn't support Prisma enums. The app only ever writes these five values.
+  status String @default("creating")
+
+  // Oncade's ID for the invoice. Empty until Oncade answers the create call (or the first webhook
+  // arrives). Unique, so two orders can never point at the same invoice. Needed to cancel it.
+  oncadeInvoiceId String? @unique @map("oncade_invoice_id")
+
+  // Link to Oncade's payment page. Empty until Oncade answers the create call.
+  payLink String? @map("pay_link")
+
+  // How it was paid: "verified" (Oncade saw the payment) or "manual" (the business marked it paid).
+  // Empty until the Paid webhook arrives.
+  settlementMethod String? @map("settlement_method")
+
+  // Oncade's reason if it refused the invoice. Shown on the page.
+  errorMessage String? @map("error_message")
+
+  // Filled in automatically, like Rails' timestamps.
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("orders")
+}
