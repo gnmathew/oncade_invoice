@@ -1,0 +1,51 @@
+<%# The order list (GET /orders). Like app/views/orders/index.html.erb.
+    `orders` comes from the index action in src/controllers/ordersController.ts.
+    The "print" tag escapes HTML, like the same tag in ERB, so a client name can't inject code.
+    (This comment can't show the tag itself: its closing characters would end the comment.) %>
+<%- include("../partials/header") %>
+
+<h1>Orders</h1>
+
+<%# Like link_to "New order", new_order_path. The page itself comes in Task 1.3. %>
+<p><a href="/orders/new">New order</a></p>
+
+<% if (orders.length === 0) { %>
+  <p>No orders yet.</p>
+<% } else { %>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Client</th>
+        <th>Description</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Pay link</th>
+      </tr>
+    </thead>
+    <tbody>
+      <%# Like orders.each do |order| in ERB. %>
+      <% orders.forEach((order) => { %>
+        <tr>
+          <%# toISOString() gives "2026-11-28T00:54:02.000Z". The first 10 characters are the date. %>
+          <td><%= order.createdAt.toISOString().slice(0, 10) %></td>
+          <td><%= order.clientName %></td>
+          <td><%= order.description %></td>
+          <%# amount is a Decimal. toFixed(2) always shows cents, e.g. 1500 → "1500.00". %>
+          <td>$<%= order.amount.toFixed(2) %></td>
+          <td><%= order.status %></td>
+          <td>
+            <% if (order.payLink) { %>
+              <%# Opens Oncade's payment page in a new tab. rel="noopener" stops that tab from controlling ours. %>
+              <a href="<%= order.payLink %>" target="_blank" rel="noopener">Open</a>
+            <% } else { %>
+              —
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+
+<%- include("../partials/footer") %>

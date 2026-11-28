@@ -2,6 +2,7 @@
 import express from "express";
 import path from "node:path";
 import { config } from "./config";
+import * as orders from "./controllers/ordersController";
 
 const app = express();
 
@@ -12,10 +13,13 @@ app.set("views", path.join(import.meta.dirname, "..", "views"));
 
 // Routes
 
-// A placeholder page that proves Express and EJS work. Task 1.2 replaces it with the order list.
+// The home page is the order list. Like `root to: redirect("/orders")` in Rails.
 app.get("/", (_req, res) => {
-  res.render("home"); // renders views/home.ejs
+  res.redirect("/orders");
 });
+
+// Like `resources :orders, only: [:index]` in Rails.
+app.get("/orders", orders.index);
 
 // Start listening for requests.
 app.listen(config.port, () => {
