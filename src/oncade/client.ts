@@ -5,11 +5,11 @@ import { config } from "../config";
 // Stop waiting for Oncade after 15 seconds, so a call can never hang forever.
 const TIMEOUT_MS = 15_000;
 
-// Every call returns one of three answers, so the caller has to handle each one:
+// Every call returns one of three results, so the caller has to handle each one:
 // - "success": Oncade did it (a 2xx reply). `data` is Oncade's reply.
 // - "refused": Oncade clearly said no (a 4xx reply), e.g. a bad email or a missing permission.
 // - "unclear": we can't tell whether Oncade did it: a timeout, a network error, a 5xx reply,
-//   or one of the two idempotency answers below. The invoice MAY exist, so it's never "refused".
+//   or one of the two idempotency responses below. The invoice MAY exist, so it's never "refused".
 export type OncadeResult<T> =
   | { kind: "success"; data: T }
   | { kind: "refused"; status: number; message: string }
@@ -74,7 +74,7 @@ async function request(path: string, options: RequestOptions): Promise<OncadeRes
     return { kind: "unclear", reason: `HTTP ${status}: ${message}` };
   }
 
-  // Two 4xx answers don't mean "no" (decided in issue #15):
+  // Two 4xx responses don't mean "no" (decided in issue #15):
   // - 409 IDEMPOTENCY_IN_PROGRESS: the first request with this key is still running.
   // - 422 IDEMPOTENCY_KEY_REUSED: this key was already used with a different body.
   // In both cases the invoice may exist, so marking the order failed could lose a real payment.

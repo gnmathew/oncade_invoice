@@ -36,14 +36,14 @@ export async function applyWebhook(event: string, data: WebhookData): Promise<st
     return `order ${order.id} is already ${order.status}, ignored`;
   }
 
-  // Keep the invoice ID we have, or take it from the webhook if our create call never got its answer.
+  // Keep the invoice ID we have, or take it from the webhook if our create call never got its response.
   const oncadeInvoiceId = order.oncadeInvoiceId ?? invoiceId;
 
   // 3. Apply the event. Each update repeats the allowed current statuses in its `where`
   //    (like Order.where(id:, status: [...]).update_all(...) in Rails), so if the create call or another
   //    webhook changed the order a moment ago, we never overwrite it with an older step.
   switch (event) {
-    // Any of these proves Oncade has the invoice. So an order still "creating" (its create answer was
+    // Any of these proves Oncade has the invoice. So an order still "creating" (its create response was
     // lost, or it shows "Failed – no answer from Oncade") can move to "sent". The note is cleared.
     case "Platform.Invoice.Created":
     case "Platform.Invoice.Sent":

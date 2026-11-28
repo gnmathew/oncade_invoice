@@ -31,7 +31,7 @@ export async function index(_req: Request, res: Response) {
   res.render("orders/index", { orders, canRetry });
 }
 
-// POST /orders/:id/retry: ask Oncade again for an order with no answer. Like a custom member
+// POST /orders/:id/retry: ask Oncade again for an order that got no clear response. Like a custom member
 // action in Rails (`post :retry, on: :member`).
 // `Request<{ id: string }>` tells TypeScript this route has an `:id` in its URL.
 export async function retry(req: Request<{ id: string }>, res: Response) {
@@ -120,7 +120,7 @@ export async function create(req: Request, res: Response) {
 
   // Ask Oncade to create and send the invoice, in the background. There's no `await`, so we don't
   // wait for Oncade: like `CreateInvoiceJob.perform_later(order.id)` in Rails. `void` just says
-  // "not waiting on purpose". The order shows as `creating` until Oncade answers.
+  // "not waiting on purpose". The order shows as `creating` until Oncade's response arrives.
   // Why the save and the Oncade call aren't in one database transaction: a rollback can't undo an
   // invoice Oncade already made and emailed. Saving first as `creating` keeps an honest record either way.
   void createInvoiceInBackground(order.id);

@@ -36,18 +36,18 @@ export async function createInvoiceInBackground(orderId: string): Promise<void> 
     // Try 1.
     let result = await createInvoice(invoice);
 
-    // Unclear (timeout, network error, 5xx, or the 409/422 idempotency answers): we don't know
+    // Unclear (timeout, network error, 5xx, or the 409/422 idempotency responses): we don't know
     // if Oncade made the invoice. Wait 2 seconds and try ONCE more, with the same Idempotency-Key
     // (create-<order id>) and the same body. If Oncade already made it, it returns that invoice
     // instead of making a second one, so the client never gets two invoices or two emails.
     // Only one retry: if Oncade is really down, more tries now won't help, and the webhook
     // (Phase 3) will tell us later if the invoice exists.
     if (result.kind === "unclear") {
-      console.log(`[create] ${order.id} try 1: no clear answer (${result.reason}). Retrying in 2 seconds`);
+      console.log(`[create] ${order.id} try 1: no clear response (${result.reason}). Retrying in 2 seconds`);
       await sleep(RETRY_DELAY_MS);
       result = await createInvoice(invoice);
       if (result.kind === "unclear") {
-        console.log(`[create] ${order.id} try 2: no clear answer (${result.reason})`);
+        console.log(`[create] ${order.id} try 2: no clear response (${result.reason})`);
       }
     }
 
@@ -69,8 +69,8 @@ export async function createInvoiceInBackground(orderId: string): Promise<void> 
         console.log(`[create] ${order.id}: sent (Oncade invoice ${result.data.oncadeInvoiceId})`);
       } else {
         // 0: the order had already moved on. Usually a webhook got here first: Oncade sends
-        // "invoice created" while our create call is still waiting for its answer, and the webhook
-        // moved the order to "sent". But webhooks don't carry the pay link, and this answer does.
+        // "invoice created" while our create call is still waiting for its response, and the webhook
+        // moved the order to "sent". But webhooks don't carry the pay link, and this response does.
         // So fill in only the missing details, and leave the status alone (never backwards).
         // The `where` only matches if the pay link is still empty and the invoice ID is empty or
         // the same one, so we never overwrite details that came from somewhere else.
@@ -108,7 +108,7 @@ export async function createInvoiceInBackground(orderId: string): Promise<void> 
         where: { id: order.id, status: "creating" },
         data: { errorMessage: WAITING_NOTE },
       });
-      console.log(`[create] ${order.id}: still no clear answer, waiting for Oncade (stays creating)`);
+      console.log(`[create] ${order.id}: still no clear response, waiting for Oncade (stays creating)`);
     }
   } catch (err) {
     // e.g. the database failed. The order stays "creating"; the details go to the logs.
