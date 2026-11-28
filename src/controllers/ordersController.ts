@@ -2,6 +2,7 @@
 // Each function is one action. src/server.ts connects them to their URLs (like config/routes.rb).
 import type { Request, Response } from "express";
 import { prisma } from "../db";
+import { createInvoiceInBackground } from "../services/createInvoice";
 
 // GET /orders: the order list. Like `def index` in Rails.
 export async function index(_req: Request, res: Response) {
@@ -60,7 +61,7 @@ export async function create(req: Request, res: Response) {
   // Save the order. Like Order.create! in Rails.
   // `id` (a random UUID), `status` ("creating") and the timestamps are filled in by Prisma,
   // from the defaults in prisma/schema.prisma.
-  await prisma.order.create({
+  const order = await prisma.order.create({
     data: {
       clientName: values.clientName,
       clientEmail: values.clientEmail,
@@ -70,7 +71,14 @@ export async function create(req: Request, res: Response) {
     },
   });
 
-  // Back to the list, where the new order shows as `creating`. Like `redirect_to orders_path`.
+  // Ask Oncade to create and send the invoice, in the background. There's no `await`, so we don't
+  // wait for Oncade: like `CreateInvoiceJob.perform_later(order.id)` in Rails. `void` just says
+  // "not waiting on purpose". The order shows as `creating` until Oncade answers.
+  // Why the save and the Oncade call aren't in one database transaction: a rollback can't undo an
+  // invoice Oncade already made and emailed. Saving first as `creating` keeps an honest record either way.
+  void createInvoiceInBackground(order.id);
+
+  // Back to the list right away, where the new order shows as `creating`. Like `redirect_to orders_path`.
   res.redirect("/orders");
 }
 
