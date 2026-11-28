@@ -42,7 +42,7 @@ th { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
 button {
   display: inline-block;
   padding: 0.5rem 1rem;
-  border: none;
+  border: 1px solid transparent; /* same size as the outlined button below, so they line up */
   border-radius: 6px;
   background: var(--accent);
   color: white;
@@ -52,6 +52,9 @@ button {
 }
 /* A disabled button (after Create & Send is clicked) is greyed out and can't be clicked. */
 button:disabled { background: var(--muted); cursor: not-allowed; }
+/* A quieter button for secondary actions ("Back to orders"): white with a blue outline. */
+.button-secondary { background: white; color: var(--accent); border: 1px solid var(--accent); }
+.button-secondary:hover { background: #f0f6ff; }
 
 /* The form: labels above full-width inputs, errors in red under the field. */
 .field { margin-bottom: 1rem; max-width: 480px; }
