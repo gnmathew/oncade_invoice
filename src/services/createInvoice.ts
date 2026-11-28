@@ -64,12 +64,30 @@ export async function createInvoiceInBackground(orderId: string): Promise<void> 
           errorMessage: null, // clear any old note
         },
       });
-      // `count` is how many rows changed: 0 means the order had already moved on, so we left it alone.
-      console.log(
-        updated.count === 1
-          ? `[create] ${order.id}: sent (Oncade invoice ${result.data.oncadeInvoiceId})`
-          : `[create] ${order.id}: Oncade said yes, but the order was no longer creating, so it was not changed`,
-      );
+      // `count` is how many rows changed: 1 means the order was still creating and is now sent.
+      if (updated.count === 1) {
+        console.log(`[create] ${order.id}: sent (Oncade invoice ${result.data.oncadeInvoiceId})`);
+      } else {
+        // 0: the order had already moved on. Usually a webhook got here first: Oncade sends
+        // "invoice created" while our create call is still waiting for its answer, and the webhook
+        // moved the order to "sent". But webhooks don't carry the pay link, and this answer does.
+        // So fill in only the missing details, and leave the status alone (never backwards).
+        // The `where` only matches if the pay link is still empty and the invoice ID is empty or
+        // the same one, so we never overwrite details that came from somewhere else.
+        const filled = await prisma.order.updateMany({
+          where: {
+            id: order.id,
+            payLink: null,
+            OR: [{ oncadeInvoiceId: null }, { oncadeInvoiceId: result.data.oncadeInvoiceId }],
+          },
+          data: { oncadeInvoiceId: result.data.oncadeInvoiceId, payLink: result.data.payLink },
+        });
+        console.log(
+          filled.count === 1
+            ? `[create] ${order.id}: already moved on (e.g. by a webhook); filled in the invoice ID and pay link`
+            : `[create] ${order.id}: already moved on and already has its details, nothing changed`,
+        );
+      }
     } else if (result.kind === "refused") {
       // Oncade clearly said no, so no invoice exists and nothing can be paid. Safe to mark failed.
       const updated = await prisma.order.updateMany({
