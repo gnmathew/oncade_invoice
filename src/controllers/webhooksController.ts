@@ -2,11 +2,12 @@
 // A webhook is Oncade calling US when something happens to an invoice (created, sent, paid, cancelled).
 // It reaches this laptop through the tunnel container (cloudflared).
 //
-// For now it only checks and logs the message. Task 3.2 makes it update the order.
+// It checks the message, then updates the order it's about (src/services/applyWebhook.ts).
 import type { Request, Response } from "express";
 import { describeSignatureHeader, isValidSignature } from "../oncade/signature";
+import { applyWebhook } from "../services/applyWebhook";
 
-export function receive(req: Request, res: Response) {
+export async function receive(req: Request, res: Response) {
   // The raw body as bytes (a Buffer), thanks to express.raw() on this route in src/server.ts.
   // If the request wasn't JSON, express.raw() leaves it empty, so use zero bytes (the check fails).
   const rawBody: Buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
@@ -34,14 +35,30 @@ export function receive(req: Request, res: Response) {
   const body = (typeof message === "object" && message !== null ? message : {}) as {
     id?: unknown;
     event?: unknown;
-    data?: { invoiceId?: unknown; status?: unknown };
+    data?: unknown;
   };
+  const event = String(body.event);
+  const data = (typeof body.data === "object" && body.data !== null ? body.data : {}) as Record<string, unknown>;
   console.log(
-    `[webhook] received ${String(body.event)} (event ${String(body.id)}, ` +
-      `attempt ${req.get("x-oncade-attempt") ?? "?"}, invoice ${String(body.data?.invoiceId)})`,
+    `[webhook] received ${event} (event ${String(body.id)}, ` +
+      `attempt ${req.get("x-oncade-attempt") ?? "?"}, invoice ${String(data.invoiceId)})`,
   );
+  // The NAMES of the fields Oncade sent (not their values), to check the real payload against the
+  // docs, e.g. whether it includes a pay link.
+  console.log(`[webhook] data fields: ${Object.keys(data).join(", ")}`);
 
-  // 4. Reply 200 so Oncade stops resending. Oncade wants a 2xx within 5 seconds, or it tries again
-  // at +60s and +120s.
+  // 4. Update the order, and save BEFORE replying.
+  try {
+    const result = await applyWebhook(event, data);
+    console.log(`[webhook] ${result}`);
+  } catch (err) {
+    // The save failed (e.g. the database). Reply 500, so Oncade tries again at +60s and +120s.
+    // If we replied 200 first and the save then failed, Oncade would never resend it.
+    console.error("[webhook] could not apply it, replying 500 so Oncade retries", err);
+    res.sendStatus(500);
+    return;
+  }
+
+  // 5. Reply 200 so Oncade stops resending. Oncade wants a 2xx within 5 seconds.
   res.sendStatus(200);
 }
