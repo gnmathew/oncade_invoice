@@ -26,6 +26,7 @@
         <th class="amount">Amount</th>
         <th>Status</th>
         <th>Pay link</th>
+        <th>Actions</th>
       </tr>
     </thead>
     <tbody>
@@ -38,14 +39,22 @@
           <td><%= order.description %></td>
           <%# amount is a Decimal. toFixed(2) always shows cents, e.g. 1500 → "1500.00". %>
           <td class="amount">$<%= order.amount.toFixed(2) %></td>
-          <%# The class picks the label's color in public/styles.css, e.g. status-sent.
-              A creating order with a note means Oncade gave no clear answer even after the retry
-              (src/services/createInvoice.ts), so it says "Waiting for Oncade" instead. It keeps the
-              status-creating class, so public/orders.js keeps polling for the webhook's update. %>
+          <%# The label. Only the label changes; the stored status stays `creating` (issue #21):
+              - creating, no note: the tries are running → "Waiting for Oncade" (yellow).
+              - creating + note: both tries were unclear (src/services/createInvoice.ts)
+                → "Failed – no answer from Oncade" (red, via status-no-answer).
+              - anything else: the stored status (sent, paid, cancelled, failed).
+              Both creating labels keep the status-creating class, so public/orders.js keeps polling:
+              if Oncade's webhook later confirms the invoice, the order still turns `sent` on screen. %>
+          <% const noAnswer = order.status === "creating" && order.errorMessage !== null; %>
           <td>
-            <span class="status status-<%= order.status %>">
-              <%= order.status === "creating" && order.errorMessage ? "Waiting for Oncade" : order.status %>
-            </span>
+            <% if (noAnswer) { %>
+              <span class="status status-creating status-no-answer">Failed – no answer from Oncade</span>
+            <% } else if (order.status === "creating") { %>
+              <span class="status status-creating">Waiting for Oncade</span>
+            <% } else { %>
+              <span class="status status-<%= order.status %>"><%= order.status %></span>
+            <% } %>
           </td>
           <td>
             <% if (order.payLink) { %>
@@ -53,6 +62,17 @@
               <a href="<%= order.payLink %>" target="_blank" rel="noopener">Open</a>
             <% } else { %>
               —
+            <% } %>
+          </td>
+          <td>
+            <% if (canRetry(order)) { %>
+              <%# Like button_to "Retry", retry_order_path(order). Disabled once clicked (no double clicks). %>
+              <form method="post" action="/orders/<%= order.id %>/retry" onsubmit="this.querySelector('button').disabled = true">
+                <button type="submit" class="button-small">Retry</button>
+              </form>
+            <% } else if (noAnswer) { %>
+              <%# Over 24 hours: Oncade has forgotten the key, so a retry could make a second invoice. %>
+              <span class="hint">Too late to retry safely: check Oncade's dashboard</span>
             <% } %>
           </td>
         </tr>
