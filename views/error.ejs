@@ -1,0 +1,9 @@
+<%# The page shown when something unexpected goes wrong (status 500). Like Rails' public/500.html.
+    It never shows the error itself: the details go only to the logs (docker compose logs app). %>
+<%- include("partials/header") %>
+
+<h1>Something went wrong</h1>
+<p>Sorry, the app hit an unexpected problem. Please try again.</p>
+<p><a href="/orders">Back to orders</a></p>
+
+<%- include("partials/footer") %>

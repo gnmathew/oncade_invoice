@@ -1,5 +1,5 @@
 // Starts the web server and lists every route. Like config/routes.rb and the Rails server in one file.
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import path from "node:path";
 import { config } from "./config";
 import * as orders from "./controllers/ordersController";
@@ -26,6 +26,35 @@ app.get("/", (_req, res) => {
 app.get("/orders", orders.index);
 app.get("/orders/new", orders.newOrder);
 app.post("/orders", orders.create);
+
+// The error handler: catches any unexpected error from the routes above. Like `rescue_from` in a
+// Rails controller, or Rails showing public/500.html.
+// - Express knows it's an error handler because it takes 4 arguments (err comes first).
+// - It must come AFTER the routes, because Express checks handlers in the order they're added.
+// - Express 5 also sends errors from `async` actions here (e.g. a failed database call).
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  // The full error, with its stack trace, goes only to the logs: docker compose logs app
+  console.error(`[error] ${req.method} ${req.originalUrl}`, err);
+
+  // If part of the page was already sent, we can't start a new page. Let Express close the connection.
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  // Show views/error.ejs with status 500 ("server error"). The page never shows the error itself,
+  // so no code details or secrets reach the browser.
+  res.status(500).render("error", (renderErr: Error | null, html: string) => {
+    // If even the error page fails to render, send plain text instead. Otherwise Express's own
+    // handler would take over, and in development it shows the stack trace on the page.
+    if (renderErr) {
+      console.error("[error] could not render the error page", renderErr);
+      res.type("text").send("Something went wrong.");
+      return;
+    }
+    res.send(html);
+  });
+});
 
 // Start listening for requests.
 app.listen(config.port, () => {
