@@ -1,0 +1,12 @@
+// Makes the Prisma client our code uses (like ActiveRecord's model classes).
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Which database to use. The file path comes from DATABASE_URL in compose.yaml.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// The `orders` table is added in Task 1.1.
