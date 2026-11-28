@@ -27,11 +27,13 @@ There are three phases. **Don't write code during phases 1 and 2.**
 - **Never merge a PR.** The owner merges.
 - **Never push to `main`.** Never force-push a branch that's under review: add new commits instead, so
   the reviewer can see what changed since the last review.
-- Start every branch from the latest `main`:
+- **Every time you create a branch, pull `main` first.** No exceptions: the owner merges PRs and may
+  push to `main` directly, so a local `main` can be out of date. Always run both lines, in this order:
   ```bash
-  git switch main && git pull
-  git switch -c <type>/<issue-number>-<short-name>   # e.g. feat/4-create-invoice, docs/2-design-doc
+  git switch main && git pull                        # 1. get the latest main
+  git switch -c <type>/<issue-number>-<short-name>   # 2. then branch from it, e.g. feat/4-create-invoice
   ```
+  If `git pull` fails or shows a conflict, stop and tell the owner. Don't create the branch.
   Types: `feat` (new behaviour), `fix` (bug), `docs` (documents only), `chore` (setup or tooling).
 
 ## 4. Bite-sized PRs
