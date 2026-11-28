@@ -7,6 +7,8 @@ import { createInvoiceInBackground } from "../services/createInvoice";
 // Oncade remembers an Idempotency-Key for 24 hours. Within that time, a retry with the same key
 // (create-<order id>) is safe: if the first try did make the invoice, Oncade returns that one.
 // After 24 hours, Oncade has forgotten the key, so a retry could create a SECOND invoice.
+// 24 hours, written in milliseconds (the unit Date.now() and getTime() use):
+// 24 hours × 60 minutes × 60 seconds × 1000 milliseconds = 86,400,000 ms. Like `24.hours` in Rails.
 const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // True for an order shown as "Failed – no answer from Oncade" (still `creating`, with the note
