@@ -1,0 +1,41 @@
+<%# The new order form (GET /orders/new). Like app/views/orders/new.html.erb.
+    `values` is what was typed (empty the first time), and `errors` has one message per wrong field.
+    Both come from src/controllers/ordersController.ts. %>
+<%- include("../partials/header") %>
+
+<h1>New order</h1>
+
+<%# Like form_with url: orders_path. It sends the fields to POST /orders.
+    onsubmit turns the button off once the form is sent, so a double click can't create two orders.
+    If the form has errors, the page reloads and the button is on again. %>
+<form method="post" action="/orders" onsubmit="this.querySelector('button').disabled = true">
+  <p>
+    <label for="clientName">Client name</label><br>
+    <input id="clientName" name="clientName" value="<%= values.clientName %>">
+    <% if (errors.clientName) { %><br><span class="error"><%= errors.clientName %></span><% } %>
+  </p>
+
+  <p>
+    <label for="clientEmail">Client email</label><br>
+    <input id="clientEmail" name="clientEmail" value="<%= values.clientEmail %>">
+    <% if (errors.clientEmail) { %><br><span class="error"><%= errors.clientEmail %></span><% } %>
+  </p>
+
+  <p>
+    <label for="description">Job description</label><br>
+    <input id="description" name="description" value="<%= values.description %>">
+    <% if (errors.description) { %><br><span class="error"><%= errors.description %></span><% } %>
+  </p>
+
+  <p>
+    <label for="amount">Amount (USD)</label><br>
+    <%# inputmode="decimal" shows a number keyboard on phones, but still sends text. %>
+    <input id="amount" name="amount" inputmode="decimal" value="<%= values.amount %>">
+    <% if (errors.amount) { %><br><span class="error"><%= errors.amount %></span><% } %>
+  </p>
+
+  <button type="submit">Create &amp; Send</button>
+  <a href="/orders">Back to orders</a>
+</form>
+
+<%- include("../partials/footer") %>
