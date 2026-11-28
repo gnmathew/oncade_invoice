@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import path from "node:path";
 import { config } from "./config";
 import * as orders from "./controllers/ordersController";
+import * as webhooks from "./controllers/webhooksController";
 
 const app = express();
 
@@ -33,6 +34,11 @@ app.post("/orders", orders.create);
 
 // Like `post :retry, on: :member` inside `resources :orders`. `:id` is read with req.params.id.
 app.post("/orders/:id/retry", orders.retry);
+
+// Oncade's webhooks. express.raw() runs for this route only (like a before_action on one action):
+// it keeps the body as the exact bytes received, which the signature check needs. Parsing it as
+// JSON first and turning it back into text could change it and break the signature.
+app.post("/webhooks/oncade", express.raw({ type: "application/json" }), webhooks.receive);
 
 // The error handler: catches any unexpected error from the routes above. Like `rescue_from` in a
 // Rails controller, or Rails showing public/500.html.
