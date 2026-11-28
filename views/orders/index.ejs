@@ -9,6 +9,9 @@
 <%# Like link_to "New order", new_order_path. %>
 <p><a class="button" href="/orders/new">New order</a></p>
 
+<%# Everything inside #orders is replaced every few seconds by public/orders.js, so new statuses
+    show up without a reload. %>
+<div id="orders">
 <% if (orders.length === 0) { %>
   <p class="empty">No orders yet.</p>
 <% } else { %>
@@ -51,5 +54,9 @@
   </table>
   </div>
 <% } %>
+</div>
+
+<%# The polling script. `defer` runs it after the page has loaded. %>
+<script src="/orders.js" defer></script>
 
 <%- include("../partials/footer") %>
