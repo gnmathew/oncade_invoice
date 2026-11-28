@@ -74,6 +74,8 @@ export async function create(req: Request, res: Response) {
   // Ask Oncade to create and send the invoice, in the background. There's no `await`, so we don't
   // wait for Oncade: like `CreateInvoiceJob.perform_later(order.id)` in Rails. `void` just says
   // "not waiting on purpose". The order shows as `creating` until Oncade answers.
+  // Why the save and the Oncade call aren't in one database transaction: a rollback can't undo an
+  // invoice Oncade already made and emailed. Saving first as `creating` keeps an honest record either way.
   void createInvoiceInBackground(order.id);
 
   // Back to the list right away, where the new order shows as `creating`. Like `redirect_to orders_path`.
