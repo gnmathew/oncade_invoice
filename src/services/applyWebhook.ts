@@ -1,5 +1,10 @@
 // Applies one verified Oncade webhook to the order it's about (design doc §6.2).
 // Called by src/controllers/webhooksController.ts AFTER the signature and JSON checks.
+//
+// One source per status (design doc decision 15):
+// - `sent` comes ONLY from the create response (first try, automatic retry, or the Retry button).
+//   It has everything we need, including the pay link, which webhooks don't carry.
+// - Webhooks are only used for what happens at Oncade: `paid` and `cancelled`.
 // It returns a short description for the logs. If the database fails, it throws, and the controller
 // replies 500 so Oncade sends the webhook again later.
 import { prisma } from "../db";
@@ -43,24 +48,6 @@ export async function applyWebhook(event: string, data: WebhookData): Promise<st
   //    (like Order.where(id:, status: [...]).update_all(...) in Rails), so if the create call or another
   //    webhook changed the order a moment ago, we never overwrite it with an older step.
   switch (event) {
-    // Either of these proves Oncade has the invoice. So an order still "creating" (its create response was
-    // lost, or it shows "Failed – no answer from Oncade") can move to "sent". The note is cleared.
-    // (Oncade's docs also list Platform.Invoice.Updated. It's left out on purpose: we haven't seen it,
-    // so it falls under "any other event" below and changes nothing.)
-    case "Platform.Invoice.Created":
-    case "Platform.Invoice.Sent": {
-      if (order.status !== "creating") {
-        return `order ${order.id} is already ${order.status}, nothing to change for ${event}`;
-      }
-      const updated = await prisma.order.updateMany({
-        where: { id: order.id, status: "creating" },
-        data: { status: "sent", oncadeInvoiceId, errorMessage: null },
-      });
-      return updated.count === 1
-        ? `order ${order.id}: creating → sent (confirmed by ${event})`
-        : `order ${order.id} changed meanwhile, nothing done`;
-    }
-
     // Paid: from "creating" or "sent". settlementMethod is "verified" (Oncade saw the payment) or
     // "manual" (the business marked it paid by hand, the only way to pay in the test environment).
     case "Platform.Invoice.Paid": {
@@ -85,7 +72,9 @@ export async function applyWebhook(event: string, data: WebhookData): Promise<st
         : `order ${order.id} changed meanwhile, nothing done`;
     }
 
-    // Any other event: nothing to do, just note it.
+    // Any other event: nothing to do, just note it. This includes Platform.Invoice.Created and .Sent:
+    // they arrive for invoices we just created, but `sent` comes from the create response instead.
+    // (Using them as a "rescue" caused a missing pay link: they often arrive before the response.)
     default:
       return `order ${order.id}: ${event} needs no change`;
   }
