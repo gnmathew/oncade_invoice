@@ -40,8 +40,8 @@ export async function createInvoiceInBackground(orderId: string): Promise<void> 
     // if Oncade made the invoice. Wait 2 seconds and try ONCE more, with the same Idempotency-Key
     // (create-<order id>) and the same body. If Oncade already made it, it returns that invoice
     // instead of making a second one, so the client never gets two invoices or two emails.
-    // Only one retry: if Oncade is really down, more tries now won't help, and the webhook
-    // (Phase 3) will tell us later if the invoice exists.
+    // Only one retry: if Oncade is really down, more tries now won't help. After that, the
+    // Retry button (same key and body) is the way to try again.
     if (result.kind === "unclear") {
       console.log(`[create] ${order.id} try 1: no clear response (${result.reason}). Retrying in 2 seconds`);
       await sleep(RETRY_DELAY_MS);
@@ -68,9 +68,9 @@ export async function createInvoiceInBackground(orderId: string): Promise<void> 
       if (updated.count === 1) {
         console.log(`[create] ${order.id}: sent (Oncade invoice ${result.data.oncadeInvoiceId})`);
       } else {
-        // 0: the order had already moved on. Usually a webhook got here first: Oncade sends
-        // "invoice created" while our create call is still waiting for its response, and the webhook
-        // moved the order to "sent". But webhooks don't carry the pay link, and this response does.
+        // 0: the order had already moved on. That happens if a Paid or Cancelled webhook got here
+        // before this response (webhooks can arrive while our create call is still waiting).
+        // Webhooks don't carry the pay link, and this response does.
         // So fill in only the missing details, and leave the status alone (never backwards).
         // The `where` only matches if the pay link is still empty and the invoice ID is empty or
         // the same one, so we never overwrite details that came from somewhere else.
@@ -103,7 +103,8 @@ export async function createInvoiceInBackground(orderId: string): Promise<void> 
       // Still unclear after the retry. The invoice may exist and the client may already be able to
       // pay it, so the order is NEVER marked failed (a failed order is final, so a later payment
       // would be ignored: rule 3). It stays "creating" with the waiting note, and the list shows
-      // "Waiting for Oncade". Phase 3's webhook will move it to "sent" if the invoice exists.
+      // "Failed – no answer from Oncade" with a Retry button. A retry with the same key returns the
+      // invoice if it exists (with its pay link). A Paid or Cancelled webhook can also move it forward.
       await prisma.order.updateMany({
         where: { id: order.id, status: "creating" },
         data: { errorMessage: WAITING_NOTE },

@@ -44,7 +44,7 @@ flowchart LR
     express -->|"② API call over HTTPS"| oncade
     oncade -->|"③ email with pay link"| client
     client -->|"④ pays on Oncade's page"| oncade
-    oncade -->|"⑤ webhook: created / paid / cancelled"| tunnel
+    oncade -->|"⑤ webhook: paid / cancelled"| tunnel
     tunnel -->|"⑥ forwards it"| express
 ```
 
@@ -72,7 +72,7 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
     [*] --> creating: form saved
-    creating --> sent: Oncade said yes (create response or webhook)
+    creating --> sent: Oncade said yes (create response)
     creating --> failed: Oncade clearly said no (4xx)
     sent --> paid: Paid webhook
     sent --> cancelled: Cancel button, or Cancelled webhook
@@ -84,7 +84,8 @@ stateDiagram-v2
 ```
 
 - **`paid`, `cancelled` and `failed` are final.** Repeated or late webhooks can't change them.
-- **Unclear responses are never `failed`.** If Oncade's response is unclear (a timeout, a network error or a 5xx), the invoice may exist, so the order stays `creating`. The app waits 2 seconds and retries **once** with the same `Idempotency-Key` and body, so a retry can never create a second invoice. If it's still unclear, the order shows **"Failed – no answer from Oncade"** with a **Retry** button, available for 24 hours (as long as Oncade remembers the key). Oncade's webhook can still confirm the invoice later.
+- **One source per status.** `sent` comes only from the create response, which has the pay link. Webhooks are only used for what happens at Oncade: `paid` and `cancelled`.
+- **Unclear responses are never `failed`.** If Oncade's response is unclear (a timeout, a network error or a 5xx), the invoice may exist, so the order stays `creating`. The app waits 2 seconds and retries **once** with the same `Idempotency-Key` and body, so a retry can never create a second invoice. If it's still unclear, the order shows **"Failed – no answer from Oncade"** with a **Retry** button, available for 24 hours (as long as Oncade remembers the key). A retry returns the invoice if Oncade did make it, pay link included.
 - **Webhooks are checked before they're trusted.** Each one is verified with an HMAC-SHA256 signature of the raw body. The change is saved **before** replying, so a failed save replies 500 and Oncade retries.
 
 ## Build and run
