@@ -43,7 +43,7 @@ flowchart LR
 | Planning | Read Oncade's docs, summarized the APIs, drafted diagrams and options, explained trade-offs | Chose the stack, the scope and every design decision |
 | Breaking down | Drafted the tasks and wrote the GitHub issues | Chose what goes in each phase; asked for and approved each issue |
 | Coding | Wrote all the code, with inline comments and Rails comparisons | Reviewe Code |
-| Testing | Ran the type check, and tested each change in Docker: a **fake Oncade server** for error cases (timeouts, 5xx, idempotency conflicts, races), **signed webhooks** built inside the container so the secret was never printed, and **headless Chrome** for the pages | Tested against the **real** Oncade test environment: real invoices, emails, payments marked by hand, cancels and webhooks |
+| Testing | Ran the type check, and tested each change in throwaway scripts using a mock | Tested against the Oncade test environment: invoices, payments marked by hand, cancels and webhooks |
 | PRs and review | Wrote the PR descriptions; answered every review comment with a commit or a reply | Reviewed, asked questions, requested changes, merged |
 | Docs | Kept the design doc, the issues and the README in sync with each decision | Decided what stays and what goes |
 
