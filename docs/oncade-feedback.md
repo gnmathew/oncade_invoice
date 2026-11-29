@@ -28,8 +28,12 @@ Each item also says where it comes from: **seen** (we hit it while building) or 
 - **Suggestion:** document which events fire for a create with `status: "sent"`, and when `Sent` fires.
 
 ### 3. `metadata` or `externalMetadata`?
-*Docs.* The invoices guide says `metadata` was renamed to `externalMetadata`, and that sending `metadata` returns a 400. But the API reference still lists `metadata`, for example on Create Recurring Invoice. The guide also says recurring invoices copy `externalMetadata`.
-- **Suggestion:** update the API reference to `externalMetadata` everywhere.
+*Seen and docs* (docs checked on 2026-11-29). The two docs pages disagree on the field name for **Create Invoice** (`POST /v1/platform/invoices`), the endpoint this app uses:
+- The [API reference](https://pay.oncade.xyz/docs/api-reference/platform) lists only **`metadata`**: "metadata (body) Arbitrary key-value metadata". It has no `externalMetadata` and no mention of a rename. Create Recurring Invoice lists `metadata` too.
+- The [invoices guide](https://pay.oncade.xyz/docs/guides/platform-invoices) says **`externalMetadata`**: "The field was called `metadata` before. A request that still sends `metadata` gets a `400` error that names `externalMetadata`."
+
+We followed the guide, and `externalMetadata` works: Oncade echoed our `externalMetadata.orderId` back in the create response and in every webhook. An integrator who follows the API reference for this same endpoint would send `metadata`, and according to the guide, get a 400. (We didn't send `metadata` ourselves to confirm the 400.)
+- **Suggestion:** update the API reference to `externalMetadata` on every endpoint.
 
 ### 4. Is the version header required?
 *Docs.* The docs say `X-Oncade-API-Version` **must** be sent, and also that it **defaults to v1**. (We always send it, so we didn't test without it.)
